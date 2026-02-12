@@ -884,14 +884,59 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/generated", express.static(generatedDir));
 app.use(express.static(path.join(__dirname, "public")));
 
-app.get("/api/health", (_req, res) => {
-  res.json({
+app.get("/api/health", async (req, res) => {
+  const basePayload = {
     status: "ok",
     model: hfModel,
     hfApiUrl,
     hfApiKeyConfigured: Boolean(hfApiKey),
     hfApiKeyLooksValid: /^hf_[A-Za-z0-9]{12,}$/.test(hfApiKey),
-  });
+  };
+
+  const shouldCheckAuth = String(req.query.authCheck || "") === "1";
+  if (!shouldCheckAuth) {
+    return res.json(basePayload);
+  }
+
+  if (!hfApiKey) {
+    return res.json({
+      ...basePayload,
+      hfAuthValid: false,
+      hfAuthError: "HF_API_KEY no configurada.",
+    });
+  }
+
+  try {
+    const authResponse = await fetch("https://huggingface.co/api/whoami-v2", {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${hfApiKey}`,
+      },
+    });
+
+    if (!authResponse.ok) {
+      const raw = await authResponse.text();
+      return res.json({
+        ...basePayload,
+        hfAuthValid: false,
+        hfAuthStatus: authResponse.status,
+        hfAuthError: raw.slice(0, 240),
+      });
+    }
+
+    const whoami = await authResponse.json();
+    return res.json({
+      ...basePayload,
+      hfAuthValid: true,
+      hfUser: String(whoami?.name || ""),
+    });
+  } catch (error) {
+    return res.json({
+      ...basePayload,
+      hfAuthValid: false,
+      hfAuthError: String(error?.message || error),
+    });
+  }
 });
 
 app.get("/api/chat-capabilities", (_req, res) => {
