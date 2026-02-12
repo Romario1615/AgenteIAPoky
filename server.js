@@ -375,6 +375,11 @@ function extensionFromMimeType(mimeType, fallback) {
   return byType[type] || fallback;
 }
 
+function buildDataUrl(buffer, mimeType) {
+  const safeMimeType = String(mimeType || "application/octet-stream");
+  return `data:${safeMimeType};base64,${Buffer.from(buffer).toString("base64")}`;
+}
+
 async function requestHuggingFaceBinaryAsset(prompt, model, task) {
   if (!hfApiKey) {
     throw new Error("La variable de entorno HF_API_KEY no esta definida.");
@@ -474,6 +479,10 @@ async function requestHuggingFaceBinaryAsset(prompt, model, task) {
 }
 
 function saveGeneratedAsset(buffer, mimeType, task) {
+  if (isVercel) {
+    return buildDataUrl(buffer, mimeType);
+  }
+
   const fallbackExt = task === "text-to-image" ? "png" : "wav";
   const ext = extensionFromMimeType(mimeType, fallbackExt);
   const prefix = task === "text-to-image" ? "img" : "audio";
