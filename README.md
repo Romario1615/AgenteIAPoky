@@ -47,27 +47,17 @@ Abrir: `http://localhost:3000`
 
 Este repo incluye `vercel.json` para desplegar como funcion Node en Vercel.
 
-Pasos:
+**Ver guía completa**: [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md)
 
-1. Subir este proyecto a GitHub (rama `main`).
-2. En Vercel, crear un proyecto desde el repositorio.
-3. Configurar variables de entorno en Vercel:
-   - `HF_API_KEY` (obligatoria)
-   - `HF_API_URL`
-   - `HF_MODEL`
-   - `HF_MODEL_TEXT_TO_AUDIO`
-   - `HF_MODEL_TEXT_TO_AUDIO_PROVIDER`
-   - `HF_MODEL_TEXT_TO_AUDIO_PARAMETERS`
-   - `HF_MODEL_TEXT_TO_AUDIO_FALLBACK`
-   - `HF_MODEL_TEXT_TO_AUDIO_FALLBACK_PROVIDER`
-   - `HF_MODEL_TEXT_TO_AUDIO_FALLBACK_PARAMETERS`
-   - `HF_MODEL_TEXT_TO_IMAGE`
-   - `HF_MODEL_TEXT_TO_IMAGE_PROVIDER`
-   - `HF_SYSTEM_PROMPT`
-   - `HF_MODELS`
-4. Deploy.
+Pasos rápidos:
 
-Nota: en Vercel el almacenamiento local es temporal (`/tmp`), por lo que SQLite y archivos generados no son persistentes entre despliegues/instancias.
+1. Subir este proyecto a GitHub (rama `main`)
+2. En Vercel, crear un proyecto desde el repositorio
+3. **IMPORTANTE**: Configurar `HF_API_KEY` en Settings > Environment Variables
+4. (Opcional) Configurar otras variables de entorno según necesites
+5. Deploy automático
+
+**Nota**: En Vercel el almacenamiento local es temporal (`/tmp`), por lo que SQLite y archivos generados no son persistentes entre despliegues/instancias.
 
 ## Variables de entorno
 
