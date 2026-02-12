@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Poki, agente IA conversacional con memoria persistente en SQLite."
+    />
+    <title>Poki | Agente IA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" id="app-shell">
+      <div class="bg-orb orb-a"></div>
+      <div class="bg-orb orb-b"></div>
+      <div class="bg-orb orb-c"></div>
+
+      <aside class="sidebar" id="sidebar">
+        <header class="sidebar-header">
+          <div class="brand-wrap">
+            <img class="brand-logo" src="./logo.png" alt="Logo de Poki" />
+            <div>
+              <h1>Poki</h1>
+              <p>Asistente multimodal con memoria</p>
+            </div>
+          </div>
+          <button id="new-chat-btn" class="btn-primary" type="button">
+            Nuevo chat
+          </button>
+        </header>
+
+        <div class="sidebar-title-row">
+          <span class="sidebar-title">Historial</span>
+          <span id="conversation-counter" class="counter-badge">0</span>
+        </div>
+        <ul
+          id="conversation-list"
+          class="conversation-list"
+          aria-label="Historial"
+        ></ul>
+        <p class="sidebar-author">Autor: Romario Alban</p>
+      </aside>
+
+      <main class="chat-panel">
+        <header class="chat-header">
+          <div class="chat-header-left">
+            <button
+              id="toggle-sidebar-btn"
+              class="icon-button"
+              type="button"
+              aria-label="Mostrar historial"
+            >
+              Menu
+            </button>
+            <div>
+              <h2 id="chat-title">Nuevo chat</h2>
+              <p id="model-badge" class="subtitle">
+                Modelo activo: Cargando...
+              </p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="toggle-settings-btn" class="btn-ghost" type="button">
+              Ajustes
+            </button>
+          </div>
+        </header>
+
+        <nav id="task-menu" class="task-menu" aria-label="Tipo de salida">
+          <button class="task-btn is-active" type="button" data-task="chat">
+            Solo chat
+          </button>
+          <button class="task-btn" type="button" data-task="text-to-image">
+            Genera imagen
+          </button>
+          <button class="task-btn" type="button" data-task="text-to-audio">
+            Crea audios
+          </button>
+        </nav>
+
+        <div id="quick-prompts" class="quick-prompts">
+          <button class="quick-chip" data-prompt="Resume este texto en 5 puntos clave.">
+            Resumen rapido
+          </button>
+          <button class="quick-chip" data-prompt="Ayudame a crear un plan semanal de estudio.">
+            Plan de estudio
+          </button>
+          <button class="quick-chip" data-prompt="Genera ideas creativas para mi proyecto.">
+            Ideas creativas
+          </button>
+          <button class="quick-chip" data-prompt="Explicame este tema como si tuviera 10 anos.">
+            Explicacion simple
+          </button>
+        </div>
+
+        <section id="messages" class="messages" aria-live="polite">
+          <div class="empty-state" id="empty-state">
+            <h3>Bienvenido al chat</h3>
+            <p>
+              Escribe un mensaje y ajusta parametros del modelo para una
+              experiencia personalizada.
+            </p>
+          </div>
+        </section>
+
+        <form id="composer-form" class="composer" autocomplete="off">
+          <label for="message-input" class="sr-only">Escribe tu mensaje</label>
+          <textarea
+            id="message-input"
+            rows="1"
+            maxlength="4000"
+            placeholder="Escribe tu mensaje... (Enter para enviar, Shift+Enter para salto de linea)"
+          ></textarea>
+          <div class="composer-actions">
+            <span id="composer-status" class="composer-status">Listo</span>
+            <div class="composer-buttons">
+              <button id="regenerate-btn" class="btn-ghost" type="button">
+                Regenerar
+              </button>
+              <button id="stop-btn" class="btn-danger" type="button" disabled>
+                Detener
+              </button>
+              <button id="send-btn" class="btn-primary" type="submit">
+                Enviar
+              </button>
+            </div>
+          </div>
+        </form>
+      </main>
+
+      <aside class="settings-panel" id="settings-panel" aria-label="Ajustes">
+        <header class="settings-header">
+          <div>
+            <h3>Ajustes del modelo</h3>
+            <p>Controla comportamiento y calidad de la respuesta.</p>
+          </div>
+          <button
+            id="close-settings-btn"
+            class="icon-button"
+            type="button"
+            aria-label="Cerrar ajustes"
+          >
+            Cerrar
+          </button>
+        </header>
+
+        <div class="settings-content">
+          <label class="field">
+            <span>Modelo</span>
+            <input id="model-input" type="text" list="model-list" />
+          </label>
+          <datalist id="model-list"></datalist>
+          <div id="model-presets" class="model-presets"></div>
+
+          <label class="field">
+            <span>System prompt</span>
+            <textarea
+              id="system-prompt-input"
+              rows="4"
+              placeholder="Instrucciones globales para el asistente"
+            ></textarea>
+          </label>
+
+          <div class="grid-two">
+            <label class="field">
+              <span class="field-top">
+                <span>Temperature</span>
+                <output id="temperature-value"></output>
+              </span>
+              <input
+                id="temperature-input"
+                type="range"
+                min="0"
+                max="2"
+                step="0.01"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field-top">
+                <span>Top P</span>
+                <output id="top-p-value"></output>
+              </span>
+              <input
+                id="top-p-input"
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field-top">
+                <span>Max tokens</span>
+                <output id="max-tokens-value"></output>
+              </span>
+              <input
+                id="max-tokens-input"
+                type="range"
+                min="64"
+                max="2048"
+                step="1"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field-top">
+                <span>Contexto (mensajes)</span>
+                <output id="context-limit-value"></output>
+              </span>
+              <input
+                id="context-limit-input"
+                type="range"
+                min="4"
+                max="40"
+                step="1"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field-top">
+                <span>Presence penalty</span>
+                <output id="presence-penalty-value"></output>
+              </span>
+              <input
+                id="presence-penalty-input"
+                type="range"
+                min="-2"
+                max="2"
+                step="0.01"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field-top">
+                <span>Frequency penalty</span>
+                <output id="frequency-penalty-value"></output>
+              </span>
+              <input
+                id="frequency-penalty-input"
+                type="range"
+                min="-2"
+                max="2"
+                step="0.01"
+              />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Stop sequences (usa || para separar)</span>
+            <input
+              id="stop-input"
+              type="text"
+              placeholder="Ejemplo: FIN||END"
+            />
+          </label>
+
+          <label class="switch-field">
+            <input id="stream-input" type="checkbox" />
+            <span>Activar streaming en tiempo real</span>
+          </label>
+
+          <div class="settings-actions">
+            <button id="save-settings-btn" class="btn-primary" type="button">
+              Guardar ajustes
+            </button>
+            <button id="reset-settings-btn" class="btn-ghost" type="button">
+              Restablecer
+            </button>
+          </div>
+          <p id="settings-note" class="settings-note"></p>
+        </div>
+      </aside>
+
+      <button
+        class="mobile-overlay"
+        id="mobile-overlay"
+        type="button"
+        aria-label="Cerrar paneles"
+      ></button>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

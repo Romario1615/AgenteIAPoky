@@ -1,0 +1,20 @@
+{
+  "name": "agente-ia",
+  "version": "1.0.0",
+  "description": "Chat conversacional con memoria en SQLite y Hugging Face",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@huggingface/inference": "^4.13.12",
+    "better-sqlite3": "^12.6.2",
+    "dotenv": "^17.2.4",
+    "express": "^5.2.1"
+  }
+}
