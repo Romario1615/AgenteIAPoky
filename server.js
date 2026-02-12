@@ -22,12 +22,45 @@ function parseJsonObjectEnv(rawValue, fallback = {}) {
   }
 }
 
+function normalizeEnvString(rawValue, fallback = "") {
+  const raw = String(rawValue ?? "").trim();
+  if (!raw) {
+    return fallback;
+  }
+  return raw.replace(/^['"]+|['"]+$/g, "").trim();
+}
+
+function buildPublicErrorMessage(error) {
+  const raw = String(error?.message || error || "");
+  const normalized = raw.toLowerCase();
+
+  if (
+    normalized.includes("hugging face (401)") ||
+    normalized.includes("invalid username or password")
+  ) {
+    return "No fue posible autenticar con Hugging Face. Revisa HF_API_KEY en Vercel.";
+  }
+
+  if (
+    normalized.includes("credit balance is depleted") ||
+    normalized.includes("pre-paid credits are required")
+  ) {
+    return "No hay creditos disponibles en el proveedor de inferencia configurado.";
+  }
+
+  if (normalized.includes("hf_api_key")) {
+    return "HF_API_KEY no esta configurada correctamente en el entorno.";
+  }
+
+  return "No fue posible generar la respuesta del asistente.";
+}
+
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 const isVercel = Boolean(process.env.VERCEL);
-const hfApiKey = process.env.HF_API_KEY;
+const hfApiKey = normalizeEnvString(process.env.HF_API_KEY);
 const hfApiUrl =
-  process.env.HF_API_URL ||
+  normalizeEnvString(process.env.HF_API_URL) ||
   "https://router.huggingface.co/v1/chat/completions";
 const hfModel = process.env.HF_MODEL || "Qwen/Qwen2.5-7B-Instruct";
 const hfTextToAudioModel =
@@ -856,6 +889,8 @@ app.get("/api/health", (_req, res) => {
     status: "ok",
     model: hfModel,
     hfApiUrl,
+    hfApiKeyConfigured: Boolean(hfApiKey),
+    hfApiKeyLooksValid: /^hf_[A-Za-z0-9]{12,}$/.test(hfApiKey),
   });
 });
 
@@ -1033,7 +1068,7 @@ app.post("/api/chat", async (req, res) => {
   } catch (error) {
     console.error(error);
     return res.status(500).json({
-      error: "No fue posible generar la respuesta del asistente.",
+      error: buildPublicErrorMessage(error),
       detail:
         process.env.NODE_ENV === "development"
           ? String(error.message || error)
@@ -1138,7 +1173,7 @@ app.post("/api/chat/stream", async (req, res) => {
       console.error(error);
       if (!res.writableEnded) {
         writeSseEvent(res, "error", {
-          error: "No fue posible generar la respuesta del asistente.",
+          error: buildPublicErrorMessage(error),
           detail:
             process.env.NODE_ENV === "development"
               ? String(error.message || error)
@@ -1203,7 +1238,7 @@ app.post("/api/chat/stream", async (req, res) => {
     console.error(error);
     if (!res.writableEnded) {
       writeSseEvent(res, "error", {
-        error: "No fue posible generar la respuesta del asistente.",
+        error: buildPublicErrorMessage(error),
         detail:
           process.env.NODE_ENV === "development"
             ? String(error.message || error)
